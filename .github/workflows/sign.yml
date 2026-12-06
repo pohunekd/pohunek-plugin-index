@@ -106,7 +106,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/sign"
-          scripts/sign-build official "$RUNNER_TEMP/sign" | tee "$RUNNER_TEMP/sign/outputs.txt"
+          scripts/sign-build official official "$RUNNER_TEMP/sign" | tee "$RUNNER_TEMP/sign/outputs.txt"
           grep -q '^publish=' "$RUNNER_TEMP/sign/outputs.txt"
           grep '^publish=\|^core_sha=\|^previous=\|^sequence=\|^expires_at=\|^message_v1_digest=\|^message_v2_digest=\|^sums_digest=' \
             "$RUNNER_TEMP/sign/outputs.txt" >>"$GITHUB_OUTPUT"
@@ -162,7 +162,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/sign-verified"
           # The verified tier signs into the same release, so it reuses the
           # official tier's sequence instead of racing it.
-          scripts/sign-build verified "$RUNNER_TEMP/sign-verified" "$SEQUENCE" |
+          scripts/sign-build verified official "$RUNNER_TEMP/sign-verified" "$SEQUENCE" |
             tee "$RUNNER_TEMP/sign-verified/outputs.txt"
           grep -q '^publish=' "$RUNNER_TEMP/sign-verified/outputs.txt"
           grep '^publish=\|^core_sha=\|^sequence=\|^expires_at=\|^message_v1_digest=\|^message_v2_digest=\|^sums_digest=' \
