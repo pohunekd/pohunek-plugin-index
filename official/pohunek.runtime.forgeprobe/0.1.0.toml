@@ -1,0 +1,14 @@
+package_id = "pohunek.runtime.forgeprobe"
+runtime_id = "forgeprobe"
+version = "0.1.0"
+digest = "sha256:c774944cc5dd952c65961555301b509dfd107a519379ef7be58c89bce332f925"
+url = "https://github.com/zajca/pohunek-2468-attest-forge/releases/download/v0.1.0/pohunek.runtime.forgeprobe-0.1.0.tar.zst"
+platforms = ["x86_64-unknown-linux-gnu"]
+core = ">=0.45.0"
+
+[source]
+repo = "zajca/pohunek-2468-attest-forge"
+repo_id = 1486165193
+tag = "v0.1.0"
+commit = "73c21c551a5c9792bffc0d302acaa2f50312aed7"
+built_with = "v0.45.0"
