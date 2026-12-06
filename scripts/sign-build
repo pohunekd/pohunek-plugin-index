@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 # Recheck every admitted entry before it reaches a document, then build the
-# two unsigned official index documents (schema 1 and schema 2).
+# two unsigned index documents (schema 1 and schema 2) of one tier.
 #
-#   scripts/sign-build <entries-dir> <work-dir>
+#   scripts/sign-build <official|verified> <entries-dir> <work-dir> [sequence]
 #
-# Inputs arrive as arguments only: the checked-out `official/` tree and an
-# empty work directory. Everything else is read from files: the core checkout
-# (for `CORE_TAG`, the key record and the revocations at the repository root,
-# and the anchor and channel from the core checkout's `packaging/`), and a
-# `GH_TOKEN` and `GITHUB_REPOSITORY` in the environment for the read-only API
-# checks and the previous-sequence lookup.
+# Inputs arrive as arguments only: the checked-out tier tree and an empty work
+# directory. Everything else is read from files: the core checkout (for
+# `CORE_TAG`, the tier's key record and the revocations at the repository
+# root, and the anchor and channel from the core checkout's `packaging/`), and
+# a `GH_TOKEN` and `GITHUB_REPOSITORY` in the environment for the read-only API
+# checks and the previous-sequence lookup. `sequence` overrides the computed
+# one, so a second tier of the same run signs into the same release; it must
+# still be above the published floor.
 #
 # The recheck runs #1938 D1 step 3 over every entry (repo control, archive
 # digest, attestation of the plugin release; API-only, no plugin code runs).
@@ -23,15 +25,30 @@
 # `message_v1_digest`, `message_v2_digest` and `sums_digest`.
 #
 # Exit 0 with `publish=false` before any other step when publishing is
-# disabled or there is no key record; the workflow skips `sign` then.
+# disabled or the tier has no key record; the workflow skips `sign` then. That
+# is what keeps the verified tier inert until the owner admits
+# `keys/verified.record.json` (Owner setup #2465 D1-D5).
+#
+# Both tiers currently list the same `official/` tree: the verified tier is a
+# second signature over the same entries, and a `verified/<package_id>` tree of
+# third-party entries arrives with the verified scope (#1619), which needs the
+# core's `index build` to read a second tier directory.
 set -Eeuo pipefail
 
-entries_dir="${1:?entries directory required}"
-work_dir="${2:?work directory required}"
+tier="${1:?tier (official or verified) required}"
+entries_dir="${2:?entries directory required}"
+work_dir="${3:?work directory required}"
+sequence_override="${4:-}"
+
+case "$tier" in
+  official | verified) ;;
+  *) printf 'sign-build: unknown tier %q (official or verified)\n' "$tier" >&2; exit 2 ;;
+esac
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 core_tag="$(cat "$root/CORE_TAG")"
 core_version="${core_tag#v}"
+record="$root/keys/$tier.record.json"
 
 if [ "${INDEX_PUBLISH_ENABLED:-}" != "true" ]; then
   printf 'publish=false\n'
@@ -40,9 +57,9 @@ if [ "${INDEX_PUBLISH_ENABLED:-}" != "true" ]; then
 fi
 
 # A key record is an owner act (O4). Without one there is nothing to sign.
-if [ ! -f "$root/keys/official.record.json" ]; then
+if [ ! -f "$record" ]; then
   printf 'publish=false\n'
-  printf 'no key record: nothing to sign\n' >&2
+  printf 'no %s key record: nothing to sign in the %s tier\n' "$tier" "$tier" >&2
   exit 0
 fi
 
@@ -218,28 +235,39 @@ fi
 now="$(date -u +%s)"
 sequence="$now"
 [ "$((previous + 1))" -gt "$sequence" ] && sequence="$((previous + 1))"
+if [ -n "$sequence_override" ]; then
+  case "$sequence_override" in
+    '' | *[!0-9]*) printf 'sign-build: sequence must be a decimal integer\n' >&2; exit 2 ;;
+  esac
+  [ "$((10#$sequence_override))" -gt "$previous" ] || {
+    printf 'sign-build: sequence %s is not above the published floor %s\n' \
+      "$sequence_override" "$previous" >&2
+    exit 1
+  }
+  sequence="$((10#$sequence_override))"
+fi
 expires_at="$((sequence + 604800))"
 
 # One tree feeds both schemas; core filters context entries out of schema 1.
 out="$work_dir/sign-input"
 rm -rf -- "$out"
 mkdir -p "$out"
-cp -- "$root/keys/official.record.json" "$out/official.record.json"
+cp -- "$record" "$out/$tier.record.json"
 cp -- "$root/revocations/revocations.json" "$out/revocations.json"
 cp -- "$core_dir/packaging/runtime-catalog-anchor.json" "$out/runtime-catalog-anchor.json"
 cp -- "$core_dir/packaging/plugin-index-channel.json" "$out/plugin-index-channel.json"
 xtask index build --entries "$full" --schema-version 1 \
-  --revocations "$out/revocations.json" --key-record "$out/official.record.json" \
+  --revocations "$out/revocations.json" --key-record "$out/$tier.record.json" \
   --sequence "$sequence" --expires-at "$expires_at" --output "$out/unsigned-v1.json"
 xtask index build --entries "$full" --schema-version 2 \
-  --revocations "$out/revocations.json" --key-record "$out/official.record.json" \
+  --revocations "$out/revocations.json" --key-record "$out/$tier.record.json" \
   --sequence "$sequence" --expires-at "$expires_at" --output "$out/unsigned-v2.json"
 xtask index message --unsigned "$out/unsigned-v1.json" --output "$out/message-v1.bin"
 xtask index message --unsigned "$out/unsigned-v2.json" --output "$out/message-v2.bin"
 printf '%s\n' "$core_sha" >"$out/core-sha"
 printf '%s\n' "$sequence" >"$out/sequence"
 (cd "$out" && sha256sum unsigned-v1.json unsigned-v2.json message-v1.bin message-v2.bin \
-  official.record.json revocations.json runtime-catalog-anchor.json \
+  "$tier.record.json" revocations.json runtime-catalog-anchor.json \
   plugin-index-channel.json core-sha sequence >SHA256SUMS)
 
 message_v1_digest="$(sha256sum -- "$out/message-v1.bin" | cut -d' ' -f1)"
