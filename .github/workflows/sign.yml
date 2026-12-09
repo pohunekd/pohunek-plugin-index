@@ -27,10 +27,12 @@
 #   notice, writes a step summary line and exits 0: a run never fails because
 #   the verified key is absent, and the official documents publish as before.
 #
-# Until the verified scope lands (#1619), the `verified` tier signs the same
-# `official/` tree with the verified key: it is a second, independently
-# verifiable document pair (`verified-index-v1.json`, `verified-index-v2.json`)
-# published in the same release as the official pair.
+# The `verified` tier is built, attached and verified with `--scope verified`:
+# its documents carry that scope and only a verified key record signs them.
+# Until the verified entries tree lands (#1619), it signs the same `official/`
+# tree: a second, independently verifiable document pair
+# (`verified-index-v1.json`, `verified-index-v2.json`) published in the same
+# release as the official pair.
 name: sign
 
 on:
@@ -360,7 +362,7 @@ jobs:
           sha256sum --strict -c SHA256SUMS
           mkdir -p signed
           rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' ../core/rust-toolchain.toml)" --profile minimal
-          (cd ../core && cargo build --locked -p xtask)
+          (cd ../core && cargo build --locked -p xtask --no-default-features)
           # xtask refuses to run outside a pohunek checkout, so it runs from core/ and
           # every file argument is an absolute path into the input directory.
           xtask() { (cd ../core && ./target/debug/xtask "$@"); }
@@ -433,7 +435,7 @@ jobs:
           sha256sum --strict -c SHA256SUMS
           mkdir -p signed
           rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' ../core/rust-toolchain.toml)" --profile minimal
-          (cd ../core && cargo build --locked -p xtask)
+          (cd ../core && cargo build --locked -p xtask --no-default-features)
           xtask() { (cd ../core && ./target/debug/xtask "$@"); }
           core_packaging="$(cd ../core/packaging && pwd)"
           anchor="$core_packaging/runtime-catalog-anchor.json"
@@ -444,16 +446,16 @@ jobs:
           printf '%s\n' "$SIGNATURE_V1" > signature-v1.hex
           printf '%s\n' "$SIGNATURE_V2" > signature-v2.hex
           xtask index attach --unsigned "$in_dir/unsigned-v1.json" \
-            --key-id "$key_id" --signature "$in_dir/signature-v1.hex" \
+            --scope verified --key-id "$key_id" --signature "$in_dir/signature-v1.hex" \
             --anchor "$anchor" --channel "$channel" \
             --output "$in_dir/signed/verified-index-v1.json"
           xtask index attach --unsigned "$in_dir/unsigned-v2.json" \
-            --key-id "$key_id" --signature "$in_dir/signature-v2.hex" \
+            --scope verified --key-id "$key_id" --signature "$in_dir/signature-v2.hex" \
             --anchor "$anchor" --channel "$channel" \
             --output "$in_dir/signed/verified-index-v2.json"
           for version in 1 2; do
             xtask index verify --index "$in_dir/signed/verified-index-v$version.json" \
-              --anchor "$anchor" --channel "$channel" \
+              --scope verified --anchor "$anchor" --channel "$channel" \
               --index-high-water "$SEQUENCE"
           done
           printf 'document_v1_digest=%s\n' "$(sha256sum signed/verified-index-v1.json | cut -d' ' -f1)" >>"$GITHUB_OUTPUT"
@@ -556,7 +558,7 @@ jobs:
           cmp in/runtime-catalog-anchor.json core/packaging/runtime-catalog-anchor.json
           cmp in/plugin-index-channel.json core/packaging/plugin-index-channel.json
           rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' core/rust-toolchain.toml)" --profile minimal
-          (cd core && cargo build --locked -p xtask)
+          (cd core && cargo build --locked -p xtask --no-default-features)
           tiers="official"
           [ "${VERIFIED:-}" != "true" ] || tiers="$tiers verified"
           for tier in $tiers; do
@@ -564,7 +566,7 @@ jobs:
               curl -fsSL --max-filesize 1048576 -o "latest-$tier-v$version.json" \
                 "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/$tier-index-v$version.json"
               (cd core && ./target/debug/xtask index verify --index "../latest-$tier-v$version.json" \
-                --anchor packaging/runtime-catalog-anchor.json --channel packaging/plugin-index-channel.json \
+                --scope "$tier" --anchor packaging/runtime-catalog-anchor.json --channel packaging/plugin-index-channel.json \
                 --index-high-water "$S" | tee "../verify-$tier-v$version.txt")
               grep -q "sequence=$S " "verify-$tier-v$version.txt"
             done

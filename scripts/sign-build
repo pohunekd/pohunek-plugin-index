@@ -29,10 +29,11 @@
 # is what keeps the verified tier inert until the owner admits
 # `keys/verified.record.json` (Owner setup #2465 D1-D5).
 #
-# Both tiers currently list the same `official/` tree: the verified tier is a
-# second signature over the same entries, and a `verified/<package_id>` tree of
-# third-party entries arrives with the verified scope (#1619), which needs the
-# core's `index build` to read a second tier directory.
+# The tier is passed to `index build` as `--scope`: each document carries its
+# tier, and the core refuses a key record of the other one. Both tiers list the
+# same `official/` tree, because the core's `index build` reads
+# `<entries>/official` whatever the scope; a `verified/<package_id>` tree of
+# third-party entries needs it to read a second tier directory (#1619).
 set -Eeuo pipefail
 
 tier="${1:?tier (official or verified) required}"
@@ -84,7 +85,9 @@ git -C "$core_dir" fetch -q --depth 1 "https://github.com/$CORE_REPO" "refs/tags
 git -C "$core_dir" checkout -q --detach FETCH_HEAD
 core_sha="$(git -C "$core_dir" rev-parse HEAD)"
 rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' "$core_dir/rust-toolchain.toml")" --profile minimal
-(cd "$core_dir" && cargo build --locked -p xtask)
+# xtask's default `libghostty` feature links a prebuilt library that only the
+# core's own build produces; no `index` command uses the terminal model.
+(cd "$core_dir" && cargo build --locked -p xtask --no-default-features)
 
 xtask() { (cd "$core_dir" && ./target/debug/xtask "$@"); }
 
@@ -256,10 +259,10 @@ cp -- "$record" "$out/$tier.record.json"
 cp -- "$root/revocations/revocations.json" "$out/revocations.json"
 cp -- "$core_dir/packaging/runtime-catalog-anchor.json" "$out/runtime-catalog-anchor.json"
 cp -- "$core_dir/packaging/plugin-index-channel.json" "$out/plugin-index-channel.json"
-xtask index build --entries "$full" --schema-version 1 \
+xtask index build --entries "$full" --schema-version 1 --scope "$tier" \
   --revocations "$out/revocations.json" --key-record "$out/$tier.record.json" \
   --sequence "$sequence" --expires-at "$expires_at" --output "$out/unsigned-v1.json"
-xtask index build --entries "$full" --schema-version 2 \
+xtask index build --entries "$full" --schema-version 2 --scope "$tier" \
   --revocations "$out/revocations.json" --key-record "$out/$tier.record.json" \
   --sequence "$sequence" --expires-at "$expires_at" --output "$out/unsigned-v2.json"
 xtask index message --unsigned "$out/unsigned-v1.json" --output "$out/message-v1.bin"

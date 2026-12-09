@@ -114,7 +114,7 @@ jobs:
         run: |
           set -euo pipefail
           rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' core/rust-toolchain.toml)" --profile minimal
-          (cd core && cargo build --locked -p xtask)
+          (cd core && cargo build --locked -p xtask --no-default-features)
       - name: Verify the key material
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -166,7 +166,7 @@ jobs:
         run: |
           set -euo pipefail
           rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' core/rust-toolchain.toml)" --profile minimal
-          (cd core && cargo build --locked -p xtask)
+          (cd core && cargo build --locked -p xtask --no-default-features)
       - name: Admit the entry (steps 1-5 and 7)
         env:
           ENTRY: ${{ matrix.entry }}
@@ -210,7 +210,7 @@ jobs:
         run: |
           set -euo pipefail
           rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' core/rust-toolchain.toml)" --profile minimal
-          (cd core && cargo build --locked -p xtask)
+          (cd core && cargo build --locked -p xtask --no-default-features)
       - name: Prove the entry on the platform (step 6)
         env:
           ENTRY: ${{ matrix.entry }}
