@@ -251,7 +251,9 @@ rebuild() {
     fail "5 package-dir" "the plugin keeps its package in the 'package' directory, the default of plugin-release.yml"
   rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' "$core_dir/rust-toolchain.toml")" --profile minimal ||
     fail "5 rebuild" "the core toolchain could not be installed"
-  (cd "$core_dir" && cargo build --locked -p xtask) ||
+  # xtask's default `libghostty` feature links a prebuilt library that only the
+  # core's own build produces; `plugin build` does not use the terminal model.
+  (cd "$core_dir" && cargo build --locked -p xtask --no-default-features) ||
     fail "5 rebuild" "xtask at the built_with tag does not build"
   mkdir -p "$WORK/rebuilt"
   line="$(cd "$core_dir" && ./target/debug/xtask plugin build --dir "$plugin_dir/package" --output-dir "$WORK/rebuilt")" ||

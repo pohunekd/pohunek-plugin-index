@@ -360,7 +360,7 @@ jobs:
           sha256sum --strict -c SHA256SUMS
           mkdir -p signed
           rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' ../core/rust-toolchain.toml)" --profile minimal
-          (cd ../core && cargo build --locked -p xtask)
+          (cd ../core && cargo build --locked -p xtask --no-default-features)
           # xtask refuses to run outside a pohunek checkout, so it runs from core/ and
           # every file argument is an absolute path into the input directory.
           xtask() { (cd ../core && ./target/debug/xtask "$@"); }
@@ -433,7 +433,7 @@ jobs:
           sha256sum --strict -c SHA256SUMS
           mkdir -p signed
           rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' ../core/rust-toolchain.toml)" --profile minimal
-          (cd ../core && cargo build --locked -p xtask)
+          (cd ../core && cargo build --locked -p xtask --no-default-features)
           xtask() { (cd ../core && ./target/debug/xtask "$@"); }
           core_packaging="$(cd ../core/packaging && pwd)"
           anchor="$core_packaging/runtime-catalog-anchor.json"
@@ -556,7 +556,7 @@ jobs:
           cmp in/runtime-catalog-anchor.json core/packaging/runtime-catalog-anchor.json
           cmp in/plugin-index-channel.json core/packaging/plugin-index-channel.json
           rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' core/rust-toolchain.toml)" --profile minimal
-          (cd core && cargo build --locked -p xtask)
+          (cd core && cargo build --locked -p xtask --no-default-features)
           tiers="official"
           [ "${VERIFIED:-}" != "true" ] || tiers="$tiers verified"
           for tier in $tiers; do
