@@ -4,7 +4,7 @@ version = "0.2.0"
 digest = "sha256:e624d29436885a444db9f4a758d399fe2a08812e9b052fe9ce29f0e92c791bd6"
 url = "https://github.com/pohunekd/plugin-mistral-vibe/releases/download/v0.2.0/pohunek.runtime.vibe-0.2.0.tar.zst"
 platforms = ["x86_64-unknown-linux-gnu", "aarch64-apple-darwin"]
-core = ">=0.46.1"
+core = ">=0.40.0"
 
 [source]
 repo = "pohunekd/plugin-mistral-vibe"
