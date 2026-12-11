@@ -1,0 +1,14 @@
+package_id = "pohunek.context.assistant"
+kind = "context"
+version = "0.46.1"
+digest = "sha256:2ad3b0e141362454251ef3220bc551c6e71d48f039b063f3f6208d56452442c1"
+url = "https://github.com/pohunekd/plugin-assistant/releases/download/v0.46.1/pohunek.context.assistant-0.46.1.tar.zst"
+platforms = ["x86_64-unknown-linux-gnu", "aarch64-apple-darwin"]
+core = ">=0.42.0"
+
+[source]
+repo = "pohunekd/plugin-assistant"
+repo_id = 1450662016
+tag = "v0.46.1"
+commit = "4fac480585d9404bd5b07c049e409c74af18b5d0"
+built_with = "v0.46.1"
