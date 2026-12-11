@@ -1,0 +1,14 @@
+package_id = "pohunek.runtime.muse"
+runtime_id = "muse"
+version = "0.2.1"
+digest = "sha256:04c103b32633ce1774889dab71c1445e36deb858f49f16ffdcdaf43894acaedf"
+url = "https://github.com/pohunekd/plugin-muse-code/releases/download/v0.2.1/pohunek.runtime.muse-0.2.1.tar.zst"
+platforms = ["x86_64-unknown-linux-gnu", "aarch64-apple-darwin"]
+core = ">=0.41.0"
+
+[source]
+repo = "pohunekd/plugin-muse-code"
+repo_id = 1434893836
+tag = "v0.2.1"
+commit = "d9dc819aec2379f98ec2d3116e57491630799c1a"
+built_with = "v0.46.1"
