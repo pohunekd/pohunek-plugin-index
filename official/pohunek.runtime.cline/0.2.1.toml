@@ -1,0 +1,14 @@
+package_id = "pohunek.runtime.cline"
+runtime_id = "cline"
+version = "0.2.1"
+digest = "sha256:3b45c5909cb90a3d099b0edc38c139fc1869f73654776421ac5b40cfdaefa668"
+url = "https://github.com/pohunekd/plugin-cline/releases/download/v0.2.1/pohunek.runtime.cline-0.2.1.tar.zst"
+platforms = ["x86_64-unknown-linux-gnu", "aarch64-apple-darwin"]
+core = ">=0.45.0"
+
+[source]
+repo = "pohunekd/plugin-cline"
+repo_id = 1447506873
+tag = "v0.2.1"
+commit = "747c0cec710082b4e9e9d48be2cf841a754d0794"
+built_with = "v0.46.1"
